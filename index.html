@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CosmoChat</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #f3f2ff;
+      font: 16px Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 10%, #292457 0, transparent 38%),
+        radial-gradient(ellipse at 80% 75%, #12304d 0, transparent 38%),
+        #080b1c;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    header {
+      height: 72px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #ffffff18;
+      background: #080b1ccc;
+    }
+
+    .logo {
+      color: #c9c3ff;
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .user-label { color: #c9c3ff; }
+
+    .primary, .send-button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 16px;
+      color: white;
+      background: #6854d9;
+    }
+
+    .primary:hover, .send-button:hover { background: #806ef0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: calc(100vh - 72px);
+    }
+
+    aside {
+      padding: 24px 18px;
+      border-right: 1px solid #ffffff18;
+    }
+
+    aside p, .muted { color: #a8abc7; line-height: 1.5; }
+
+    main { padding: 28px; }
+    .toolbar { display: flex; gap: 12px; max-width: 650px; }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      color: white;
+      background: #11162c;
+      border: 1px solid #ffffff20;
+      border-radius: 12px;
+      outline: none;
+    }
+
+    input:focus { border-color: #8879ee; }
+
+    .sky {
+      position: relative;
+      height: min(70vh, 620px);
+      min-height: 440px;
+      margin-top: 22px;
+      overflow: hidden;
+      border: 1px solid #ffffff18;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 25% 30%, #ffffff14 1px, transparent 2px),
+        radial-gradient(circle at 75% 70%, #ffffff19 1px, transparent 2px),
+        radial-gradient(ellipse at center, #151b3b99, transparent 70%);
+      background-size: 120px 110px, 170px 130px, auto;
+    }
+
+    .star {
+      position: absolute;
+      padding: 8px;
+      border: 0;
+      color: white;
+      background: transparent;
+      text-align: center;
+      transform: translate(-50%, -50%);
+    }
+
+    .orb {
+      display: block;
+      width: 15px;
+      height: 15px;
+      margin: auto;
+      border-radius: 50%;
+      box-shadow: 0 0 10px 4px currentColor, 0 0 30px currentColor;
+      transition: transform .2s;
+    }
+
+    .star:hover .orb { transform: scale(1.6); }
+    .star-name { display: block; margin-top: 9px; font-size: 13px; }
+
+    .panel {
+      position: absolute;
+      z-index: 2;
+      top: 18px;
+      right: 18px;
+      width: min(360px, calc(100% - 36px));
+      padding: 18px;
+      border: 1px solid #ffffff24;
+      border-radius: 18px;
+      background: #10152bee;
+      backdrop-filter: blur(12px);
+    }
+
+    .hidden { display: none; }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .close-button {
+      margin-left: auto;
+      border: 0;
+      color: white;
+      background: transparent;
+      font-size: 22px;
+    }
+
+    .chat {
+      height: 250px;
+      padding: 10px 0;
+      overflow-y: auto;
+      border-top: 1px solid #ffffff18;
+    }
+
+    .message {
+      max-width: 85%;
+      margin: 8px 0;
+      padding: 9px 12px;
+      border-radius: 13px;
+      background: #282b48;
+      overflow-wrap: anywhere;
+    }
+
+    .message.mine { margin-left: auto; background: #5144a0; }
+
+    .send-form { display: flex; gap: 8px; }
+    .send-form input { min-width: 0; }
+
+    .modal {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: #030511c9;
+    }
+
+    .modal.hidden { display: none; }
+
+    .modal-card {
+      width: min(420px, 100%);
+      padding: 26px;
+      border: 1px solid #ffffff20;
+      border-radius: 20px;
+      background: #10152b;
+    }
+
+    .modal-card input { margin: 8px 0; }
+    .modal-card .primary { width: 100%; margin-top: 8px; }
+    .modal-note { color: #a8abc7; font-size: 13px; line-height: 1.5; }
+    .switch-mode { margin-top: 16px; color: #c9c3ff; cursor: pointer; }
+    .status { min-height: 20px; color: #ff9dba; font-size: 14px; }
+
+    @media (max-width: 700px) {
+      header { padding: 0 16px; }
+      .layout { grid-template-columns: 1fr; }
+      aside { display: none; }
+      main { padding: 16px; }
+      .toolbar { flex-wrap: wrap; }
+      .sky { height: 72vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">✦ COSMOCHAT</div>
+    <div class="header-actions">
+      <span class="user-label" id="userLabel"></span>
+      <button class="primary" id="authButton">Войти / Регистрация</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <h3>Твоя галактика</h3>
+      <p>Каждая звезда — пользователь. Нажми на неё, чтобы открыть профиль и переписку.</p>
+      <p class="muted">Найди знакомых среди звёзд или создай свой аккаунт.</p>
+    </aside>
+
+    <main>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Найти пользователя…">
+        <button class="primary" id="registerButton">Создать аккаунт</button>
+      </div>
+
+      <div class="sky" id="sky">
+        <section class="panel hidden" id="profilePanel">
+          <div class="profile">
+            <span class="avatar" id="avatar"></span>
+            <div>
+              <strong id="profileName"></strong>
+              <div class="muted">✦ Среди звёзд</div>
+            </div>
+            <button class="close-button" id="closePanel" aria-label="Закрыть">×</button>
+          </div>
+
+          <div class="chat" id="chat"></div>
+
+          <form class="send-form" id="sendForm">
+            <input id="messageInput" placeholder="Написать сообщение…" autocomplete="off">
+            <button class="send-button" aria-label="Отправить">➤</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="authModal">
+    <div class="modal-card">
+      <button class="close-button" id="closeModal" style="float:right">×</button>
+      <h2 id="modalTitle">Регистрация</h2>
+
+      <form id="authForm">
+        <div id="nameField">
+          <input id="nameInput" placeholder="Ваше имя" required>
+        </div>
+        <input id="contactInput" placeholder="Email или номер телефона" required>
+        <input id="passwordInput" type="password" placeholder="Пароль" required>
+        <button class="primary" id="submitAuth">Создать аккаунт</button>
+      </form>
+
+      <p class="modal-note">
+        Это демонстрационный интерфейс: данные не отправляются и не сохраняются.
+        Для реальной регистрации подключите сервер, подтверждение контакта и OAuth Google.
+      </p>
+      <div class="status" id="authStatus"></div>
+      <div class="switch-mode" id="switchMode">Уже есть аккаунт? Войти</div>
+    </div>
+  </div>
+
+  <script>
+    const people = [
+      { id: 1, name: "Луна", color: "#b9a7ff", x: 22, y: 28 },
+      { id: 2, name: "Орион", color: "#62d8ff", x: 48, y: 22 },
+      { id: 3, name: "Вега", color: "#ffb86b", x: 75, y: 34 },
+      { id: 4, name: "Нова", color: "#ff78b7", x: 36, y: 68 },
+      { id: 5, name: "Поларис", color: "#79f0c1", x: 67, y: 70 },
+      { id: 6, name: "Космо", color: "#f5ec78", x: 86, y: 62 }
+    ];
+
+    const conversations = {};
+    let selectedPerson = null;
+    let currentUser = "";
+
+    const sky = document.getElementById("sky");
+    const panel = document.getElementById("profilePanel");
+    const chat = document.getElementById("chat");
+
+    function drawStars(list) {
+      sky.querySelectorAll(".star").forEach(star => star.remove());
+
+      list.forEach(person => {
+        const button = document.createElement("button");
+        button.className = "star";
+        button.style.left = person.x + "%";
+        button.style.top = person.y + "%";
+        button.style.color = person.color;
+        button.innerHTML =
+          `<span class="orb" style="background:${person.color}"></span>
+           <span class="star-name"></span>`;
+        button.querySelector(".star-name").textContent = person.name;
+        button.addEventListener("click", () => openProfile(person));
+        sky.appendChild(button);
+      });
+    }
+
+    function openProfile(person) {
+      selectedPerson = person;
+      document.getElementById("profileName").textContent = person.name;
+      document.getElementById("avatar").style.background = person.color;
+      document.getElementById("avatar").style.color = person.color;
+      document.getElementById("messageInput").placeholder = currentUser
+        ? "Написать сообщение…"
+        : "Сначала войдите в аккаунт";
+      panel.classList.remove("hidden");
+      renderMessages();
+    }
+
+    function renderMessages() {
+      chat.replaceChildren();
+      (conversations[selectedPerson.id] || []).forEach(item => {
+        const bubble = document.createElement("div");
+        bubble.className = "message" + (item.mine ? " mine" : "");
+        bubble.textContent = item.text;
+        chat.appendChild(bubble);
+      });
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.getElementById("search").addEventListener("input", event => {
+      const query = event.target.value.trim().toLowerCase();
+      drawStars(people.filter(person => person.name.toLowerCase().includes(query)));
+    });
+
+    document.getElementById("closePanel").addEventListener("click", () => {
+      panel.classList.add("hidden");
+    });
+
+    document.getElementById("sendForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.getElementById("messageInput");
+      const text = input.value.trim();
+
+      if (!text || !selectedPerson) return;
+
+      if (!currentUser) {
+        openAuth("login");
+        return;
+      }
+
+      conversations[selectedPerson.id] ||= [];
+      conversations[selectedPerson.id].push({ text, mine: true });
+      input.value = "";
+      renderMessages();
+    });
+
+    const modal = document.getElementById("authModal");
+    let authMode = "register";
+
+    function openAuth(mode = "register") {
+      authMode = mode;
+      updateAuthForm();
+      modal.classList.remove("hidden");
+    }
+
+    function updateAuthForm() {
+      const isRegister = authMode === "register";
+      document.getElementById("modalTitle").textContent =
+        isRegister ? "Регистрация" : "Вход";
+      document.getElementById("submitAuth").textContent =
+        isRegister ? "Создать аккаунт" : "Войти";
+      document.getElementById("nameField").style.display =
+        isRegister ? "block" : "none";
+      document.getElementById("nameInput").required = isRegister;
+      document.getElementById("switchMode").textContent =
+        isRegister ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться";
+      document.getElementById("authStatus").textContent = "";
+    }
+
+    document.getElementById("authButton").addEventListener("click", () => {
+      openAuth(currentUser ? "login" : "register");
+    });
+
+    document.getElementById("registerButton").addEventListener("click", () => {
+      openAuth("register");
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+
+    document.getElementById("switchMode").addEventListener("click", () => {
+      authMode = authMode === "register" ? "login" : "register";
+      updateAuthForm();
+    });
+
+    document.getElementById("authForm").addEventListener("submit", event => {
+      event.preventDefault();
+
+      const contact = document.getElementById("contactInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const name = document.getElementById("nameInput").value.trim();
+
+      if (password.length < 8) {
+        document.getElementById("authStatus").textContent =
+          "Для демо укажите пароль длиной не менее 8 символов.";
+        return;
+      }
+
+      currentUser = name || contact;
+      document.getElementById("userLabel").textContent = currentUser;
+      document.getElementById("authButton").textContent = "Выйти";
+      modal.classList.add("hidden");
+
+      document.getElementById("authButton").onclick = () => {
+        currentUser = "";
+        document.getElementById("userLabel").textContent = "";
+        document.getElementById("authButton").textContent = "Войти / Регистрация";
+        document.getElementById("authButton").onclick = () => openAuth("register");
+      };
+    });
+
+    drawStars(people);
+  </script>
+</body>
+</html>
